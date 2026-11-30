@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * WebQuickTools - Thanh công cụ mở rộng cho giao diện Web (tìm kiếm, lọc trạng thái, sắp xếp, xuất CSV)
  * Không sửa đổi dữ liệu gốc và không phụ thuộc vào các file component hiện tại.
+ *
+ * Lưu ý: `items` nên giữ cùng tham chiếu giữa các lần render (useMemo ở trang cha);
+ * `onFilteredChange` chỉ được gọi khi danh sách kết quả thật sự đổi.
  */
 export default function WebQuickTools({
   items = [],
@@ -14,10 +17,16 @@ export default function WebQuickTools({
   exportColumns = null,
   onFilteredChange,
   placeholder = "Tìm kiếm nhanh trên web...",
+  showSearch = true,
 }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
   const [sortBy, setSortBy] = useState("");
+
+  // Mảng truyền thẳng trong JSX là mảng mới mỗi lần render: so sánh theo nội dung
+  const searchKeysId = searchKeys.join("|");
+  const onChangeRef = useRef(onFilteredChange);
+  onChangeRef.current = onFilteredChange;
 
   const filteredItems = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -26,7 +35,7 @@ export default function WebQuickTools({
       ? items.filter((item) => {
           const matchKeyword =
             !keyword ||
-            searchKeys.some((key) =>
+            searchKeysId.split("|").some((key) =>
               String(item?.[key] ?? "").toLowerCase().includes(keyword)
             );
 
@@ -52,13 +61,13 @@ export default function WebQuickTools({
     }
 
     return list;
-  }, [items, query, status, sortBy, searchKeys, statusKey]);
+  }, [items, query, status, sortBy, searchKeysId, statusKey]);
 
   useEffect(() => {
-    if (typeof onFilteredChange === "function") {
-      onFilteredChange(filteredItems);
+    if (typeof onChangeRef.current === "function") {
+      onChangeRef.current(filteredItems);
     }
-  }, [filteredItems, onFilteredChange]);
+  }, [filteredItems]);
 
   const handleExportCsv = () => {
     if (!filteredItems.length) return;
@@ -93,14 +102,16 @@ export default function WebQuickTools({
 
   return (
     <div className="web-ext-toolbar">
-      <input
-        type="text"
-        className="web-ext-input"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-      />
+      {showSearch && (
+        <input
+          type="text"
+          className="web-ext-input"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={placeholder}
+          aria-label={placeholder}
+        />
+      )}
 
       {statusOptions.length > 0 && (
         <select
