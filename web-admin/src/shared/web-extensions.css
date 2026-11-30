@@ -1,0 +1,81 @@
+/* CSS mở rộng riêng cho Web - dùng tiền tố .web-ext-* để tránh xung đột */
+
+.web-ext-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid #cbdcd0;
+  border-radius: 10px;
+}
+
+.web-ext-input,
+.web-ext-select {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #203c31;
+  background: #ffffff;
+  border: 1px solid #cbdcd0;
+  border-radius: 8px;
+  outline: none;
+}
+
+.web-ext-input {
+  min-width: 220px;
+  flex: 1 1 220px;
+}
+
+.web-ext-select {
+  width: auto;
+  flex: 0 1 240px;
+}
+
+.web-ext-input:focus,
+.web-ext-select:focus {
+  border-color: #166248;
+  box-shadow: 0 0 0 2px rgba(22, 98, 72, 0.15);
+}
+
+.web-ext-btn {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  background: #166248;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.web-ext-btn:hover:not(:disabled) {
+  background: #104d36;
+}
+
+.web-ext-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.web-ext-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: #e3efe5;
+  color: #166248;
+}
+
+.web-ext-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid #cbdcd0;
+}

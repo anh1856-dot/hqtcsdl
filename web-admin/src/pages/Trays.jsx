@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useSession } from '../shared/session.jsx';
 import { useQuery } from '../shared/data.jsx';
 import {
@@ -14,6 +14,8 @@ import {
   useActions,
 } from '../shared/Workbench.jsx';
 import { date, query, stages, timestamp } from '../shared/model.mjs';
+import WebQuickTools from '../shared/WebQuickTools.jsx';
+import { useWebWorkspace } from '../shared/useWebWorkspace.js';
 
 const note = {
   name: 'note',
@@ -43,6 +45,19 @@ export function Trays() {
   const rooms = useQuery('/rooms');
   const types = useQuery('/mushroom-types');
   const actions = useActions(resource.reload);
+
+  // Giữ cùng tham chiếu giữa các lần render để WebQuickTools không tính lại liên tục
+  const allTrays = useMemo(() => resource.payload?.data || [], [resource.payload]);
+  const [filteredTrays, setFilteredTrays] = useState([]);
+  const { pinnedIds, togglePin, isPinned, logActivity } =
+    useWebWorkspace('trays');
+  // Khay đã ghim lên đầu, giữ nguyên thứ tự sắp xếp trong từng nhóm
+  const rows = useMemo(() => {
+    const pinned = filteredTrays.filter((r) => pinnedIds.includes(r.TrayId));
+    const rest = filteredTrays.filter((r) => !pinnedIds.includes(r.TrayId));
+    return [...pinned, ...rest];
+  }, [filteredTrays, pinnedIds]);
+
   const roomOptions = (rooms.payload?.data || []).map((r) =>
     option(r.RoomId, r.RoomName),
   );
@@ -101,6 +116,16 @@ export function Trays() {
     ),
     col('actions', 'Thao tác', (row) => (
       <div className="wa-row-actions">
+        <button
+          type="button"
+          title="Ghim để khay luôn nằm đầu danh sách (lưu trên trình duyệt này)"
+          onClick={() => {
+            togglePin(row.TrayId);
+            logActivity(isPinned(row.TrayId) ? 'UNPIN_TRAY' : 'PIN_TRAY', row.TrayCode);
+          }}
+        >
+          {isPinned(row.TrayId) ? 'Bỏ ghim' : 'Ghim'}
+        </button>
         <button onClick={() => setDetail(row.TrayId)}>Chi tiết</button>
         <button disabled={!lookupsReady} onClick={() => edit(row)}>
           Sửa
@@ -263,10 +288,39 @@ export function Trays() {
         values={filters}
         onChange={(key, value) => setFilters((v) => ({ ...v, [key]: value }))}
       />
+
+      {/* Tìm kiếm và lọc trạng thái dùng bộ lọc phía trên (gọi API); ở đây chỉ sắp xếp và xuất CSV */}
+      <WebQuickTools
+        items={allTrays}
+        showSearch={false}
+        sortOptions={[
+          { value: 'TrayCode:asc', label: 'Mã khay A → Z' },
+          { value: 'TrayCode:desc', label: 'Mã khay Z → A' },
+          { value: 'RoomName:asc', label: 'Phòng A → Z' },
+          { value: 'ExpectedHarvestDate:asc', label: 'Thu hoạch sớm nhất' },
+        ]}
+        exportColumns={[
+          { key: 'TrayCode', label: 'Mã khay' },
+          { key: 'RoomName', label: 'Phòng' },
+          { key: 'TypeName', label: 'Loại nấm' },
+          { key: 'CustomerName', label: 'Khách thuê' },
+          { key: 'Status', label: 'Trạng thái' },
+          { key: 'Stage', label: 'Giai đoạn' },
+        ]}
+        exportFileName="danh-sach-khay.csv"
+        onFilteredChange={setFilteredTrays}
+      />
+
+      {pinnedIds.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <span className="web-ext-badge">Khay đã ghim: {pinnedIds.length}</span>
+        </div>
+      )}
+
       <LoadState resource={resource}>
-        <div className="wa-card">
+        <div className="wa-card web-ext-table-wrap">
           <Table
-            rows={resource.payload?.data || []}
+            rows={rows}
             columns={columns}
             rowKey="TrayId"
           />
